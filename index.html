@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Visualizer - Excel to Charts</title>
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- External Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>📊 Data Visualizer</h1>
+            <p>Upload your Excel files and convert them into beautiful charts instantly</p>
+            <div class="header-features">
+                <span class="feature">✨ Client-side processing</span>
+                <span class="feature">🔒 Your data stays private</span>
+                <span class="feature">⚡ Instant results</span>
+            </div>
+        </header>
+
+        <!-- Error Modal -->
+        <div id="errorModal" class="modal hidden">
+            <div class="modal-content">
+                <div class="error-icon">🤔</div>
+                <h3>Oops!</h3>
+                <p id="errorMessage">Umm, did you check the excel sheet bro?</p>
+                <div class="error-details">
+                    <p id="errorDetails" class="hidden"></p>
+                </div>
+                <button class="btn btn--primary" onclick="closeErrorModal()">Got it!</button>
+            </div>
+        </div>
+
+        <!-- Success Toast -->
+        <div id="successToast" class="toast success-toast hidden">
+            <div class="toast-content">
+                <div class="toast-icon">✅</div>
+                <div class="toast-message">
+                    <strong>Success!</strong>
+                    <span id="successMessage">File processed successfully</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div id="progressBar" class="progress-container hidden">
+            <div class="progress-info">
+                <span id="progressText">Processing your file...</span>
+                <span id="progressPercent">0%</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+
+        <!-- Main Application -->
+        <main class="main-content">
+            <!-- Step 1: File Upload -->
+            <section id="uploadSection" class="upload-section">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📁</div>
+                    <h3>Drop your Excel file here</h3>
+                    <p>or click to browse</p>
+                    <p class="file-info">Supports .xlsx and .xls files (max 10MB)</p>
+                    <input type="file" id="fileInput" accept=".xlsx,.xls" hidden>
+                </div>
+                
+                <div id="fileInfo" class="file-info-display hidden">
+                    <div class="file-details">
+                        <span class="file-icon">📄</span>
+                        <div class="file-text">
+                            <span id="fileName"></span>
+                            <span id="fileSize"></span>
+                            <span id="fileStatus" class="status status--success">Ready to process</span>
+                        </div>
+                        <button id="removeFile" class="btn-icon" title="Remove file">🗑️</button>
+                    </div>
+                </div>
+
+                <div class="instructions">
+                    <h4>How it works:</h4>
+                    <ol>
+                        <li><strong>Upload:</strong> Drag & drop or click to select your Excel file (.xlsx or .xls)</li>
+                        <li><strong>Select:</strong> Choose the sheet containing your data if there are multiple sheets</li>
+                        <li><strong>Configure:</strong> Pick your chart type and select columns for X and Y axes</li>
+                        <li><strong>Visualize:</strong> See your data transform into beautiful, interactive charts</li>
+                        <li><strong>Export:</strong> Save or share your visualization (right-click chart to save)</li>
+                    </ol>
+                    <div class="tech-note">
+                        <span class="tech-icon">🔧</span>
+                        <p><strong>Powered by client-side processing:</strong> Your data is processed locally in your browser and never sent to any servers, ensuring maximum privacy and security.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Step 2: Sheet Selection -->
+            <section id="sheetSelection" class="sheet-selection hidden">
+                <div class="sheet-header">
+                    <h3>📋 Select Data Sheet</h3>
+                    <div class="sheet-count">
+                        <span id="sheetCount">Multiple sheets found</span>
+                    </div>
+                </div>
+                <p>Your Excel file contains multiple sheets. Please select the one with your data:</p>
+                <div class="sheet-selector">
+                    <select id="sheetSelect" class="form-control">
+                        <option value="">Choose a sheet...</option>
+                    </select>
+                    <div class="sheet-preview" id="sheetPreview">
+                        <span class="preview-text">Select a sheet to see preview</span>
+                    </div>
+                </div>
+                <div class="button-group">
+                    <button id="confirmSheet" class="btn btn--primary" disabled>Continue with Selected Sheet</button>
+                    <button id="resetUpload" class="btn btn--secondary">Start Over</button>
+                </div>
+            </section>
+
+            <!-- Step 3: Data Preview -->
+            <section id="dataPreview" class="data-preview hidden">
+                <div class="preview-header">
+                    <h3>📊 Data Preview</h3>
+                    <div class="data-stats">
+                        <span id="dataRows" class="stat">0 rows</span>
+                        <span id="dataColumns" class="stat">0 columns</span>
+                    </div>
+                </div>
+                <div class="preview-container">
+                    <div id="previewTable" class="preview-table"></div>
+                </div>
+                <div class="preview-note">
+                    <span class="info-icon">ℹ️</span>
+                    <span>Showing preview of your data. Proceed to configure your chart.</span>
+                </div>
+            </section>
+
+            <!-- Step 4: Chart Configuration -->
+            <section id="chartConfig" class="chart-config hidden">
+                <h3>⚙️ Chart Configuration</h3>
+                
+                <div class="config-grid">
+                    <div class="config-group">
+                        <label class="form-label">
+                            <span class="label-text">Chart Type</span>
+                            <span class="label-description">Choose how you want to visualize your data</span>
+                        </label>
+                        <div class="chart-types">
+                            <div class="chart-type-option" data-type="bar" title="Compare values across categories">
+                                <div class="chart-icon">📊</div>
+                                <span>Bar Chart</span>
+                                <small>Compare categories</small>
+                            </div>
+                            <div class="chart-type-option" data-type="line" title="Show trends over time or sequence">
+                                <div class="chart-icon">📈</div>
+                                <span>Line Chart</span>
+                                <small>Show trends</small>
+                            </div>
+                            <div class="chart-type-option" data-type="pie" title="Show proportions of a whole">
+                                <div class="chart-icon">🥧</div>
+                                <span>Pie Chart</span>
+                                <small>Show proportions</small>
+                            </div>
+                            <div class="chart-type-option" data-type="doughnut" title="Hollow pie chart with modern look">
+                                <div class="chart-icon">🍩</div>
+                                <span>Doughnut</span>
+                                <small>Modern pie chart</small>
+                            </div>
+                            <div class="chart-type-option" data-type="area" title="Line chart with filled area underneath">
+                                <div class="chart-icon">🏔️</div>
+                                <span>Area Chart</span>
+                                <small>Filled trends</small>
+                            </div>
+                            <div class="chart-type-option" data-type="scatter" title="Show correlation between two variables">
+                                <div class="chart-icon">⚡</div>
+                                <span>Scatter Plot</span>
+                                <small>Show correlations</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="config-group">
+                        <label class="form-label">
+                            <span class="label-text">Data Mapping</span>
+                            <span class="label-description">Select which columns to use for your chart</span>
+                        </label>
+                        <div class="axis-config">
+                            <div class="axis-group">
+                                <label class="form-label">X-Axis (Categories/Labels)</label>
+                                <select id="xAxisSelect" class="form-control">
+                                    <option value="">Select column...</option>
+                                </select>
+                                <div class="column-preview" id="xAxisPreview">
+                                    <span class="preview-label">Preview:</span>
+                                    <span class="preview-values">Select a column to see preview</span>
+                                </div>
+                            </div>
+                            <div class="axis-group">
+                                <label class="form-label">Y-Axis (Values/Data)</label>
+                                <select id="yAxisSelect" class="form-control">
+                                    <option value="">Select column...</option>
+                                </select>
+                                <div class="column-preview" id="yAxisPreview">
+                                    <span class="preview-label">Preview:</span>
+                                    <span class="preview-values">Select a column to see preview</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="config-validation" id="configValidation">
+                    <div class="validation-item">
+                        <span class="validation-icon" id="chartTypeValidation">❌</span>
+                        <span>Select a chart type</span>
+                    </div>
+                    <div class="validation-item">
+                        <span class="validation-icon" id="xAxisValidation">❌</span>
+                        <span>Select X-axis column</span>
+                    </div>
+                    <div class="validation-item">
+                        <span class="validation-icon" id="yAxisValidation">❌</span>
+                        <span>Select Y-axis column</span>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button id="generateChart" class="btn btn--primary" disabled>
+                        <span class="btn-icon">🚀</span>
+                        Generate Chart
+                    </button>
+                    <button id="resetConfig" class="btn btn--secondary">Reset Configuration</button>
+                </div>
+            </section>
+
+            <!-- Step 5: Chart Display -->
+            <section id="chartDisplay" class="chart-display hidden">
+                <div class="chart-header">
+                    <div class="chart-title">
+                        <h3>🎯 Your Visualization</h3>
+                        <div class="chart-actions">
+                            <button id="downloadChart" class="btn btn--secondary btn--sm" title="Right-click chart to save">
+                                <span class="btn-icon">💾</span>
+                                Save Chart
+                            </button>
+                            <button id="newVisualization" class="btn btn--secondary btn--sm">
+                                <span class="btn-icon">🔄</span>
+                                New Chart
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-container" style="position: relative; height: 500px;">
+                    <canvas id="dataChart"></canvas>
+                </div>
+                <div class="chart-info">
+                    <div class="chart-details">
+                        <span id="chartTypeInfo" class="chart-detail">Chart Type</span>
+                        <span id="chartDataInfo" class="chart-detail">Data Info</span>
+                    </div>
+                    <div class="chart-tip">
+                        <span class="tip-icon">💡</span>
+                        <span>Right-click the chart to save it as an image</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Loading Indicator -->
+            <div id="loadingIndicator" class="loading-indicator hidden">
+                <div class="loading-content">
+                    <div class="spinner"></div>
+                    <p id="loadingText">Processing your data...</p>
+                    <div class="loading-steps">
+                        <div class="loading-step active" id="step1">Reading file</div>
+                        <div class="loading-step" id="step2">Processing sheets</div>
+                        <div class="loading-step" id="step3">Analyzing data</div>
+                        <div class="loading-step" id="step4">Ready!</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
